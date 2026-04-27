@@ -5,22 +5,42 @@ import androidx.lifecycle.viewModelScope
 import com.example.biblioteca.data.models.*
 import com.example.biblioteca.data.repositories.*
 import com.example.biblioteca.data.states.LibroFormState
-import com.example.biblioteca.data.states.*
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 
 class LibroFormViewModel : ViewModel() {
-    private val repo = LibroRepository()
+    private val libroRepo = LibroRepository()
+    private val generoRepo = GeneroRepository()
     private val _state = MutableStateFlow(LibroFormState())
     val state: StateFlow<LibroFormState> = _state
 
-    fun save(libro: Libro) = viewModelScope.launch {
+    fun loadGeneros() = viewModelScope.launch {
+        _state.update { it.copy(loading = true, error = "") }
         try {
-            if (libro.id == null) repo.createLibro(libro)
-            else repo.updateLibro(libro.id, libro)
-            _state.update { it.copy(success = true) }
+            val list = generoRepo.getGeneros()
+            _state.update { it.copy(loading = false, generos = list) }
         } catch (e: Exception) {
-            _state.update { it.copy(error = e.message ?: "error") }
+            _state.update { it.copy(loading = false, error = e.message ?: "No se pudieron cargar los géneros") }
+        }
+    }
+
+    fun getLibroById(id: Int, onLoaded: (Libro) -> Unit) = viewModelScope.launch {
+        try {
+            val libro = libroRepo.getLibroById(id)
+            onLoaded(libro)
+        } catch (e: Exception) {
+            _state.update { it.copy(error = e.message ?: "No se pudo cargar el libro") }
+        }
+    }
+
+    fun save(libroId: Int?, request: LibroRequest) = viewModelScope.launch {
+        _state.update { it.copy(saving = true, error = "", success = false) }
+        try {
+            if (libroId == null) libroRepo.createLibro(request)
+            else libroRepo.updateLibro(libroId, request)
+            _state.update { it.copy(saving = false, success = true) }
+        } catch (e: Exception) {
+            _state.update { it.copy(saving = false, error = e.message ?: "No se pudo guardar el libro") }
         }
     }
 }

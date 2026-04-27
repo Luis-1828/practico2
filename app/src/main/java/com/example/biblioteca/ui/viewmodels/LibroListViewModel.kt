@@ -16,6 +16,7 @@ class LibroListViewModel : ViewModel() {
         _state.update { it.copy(loading = true) }
         try {
             val data = repo.getLibros()
+            println("LIBROS: $data")
             _state.update { it.copy(list = data, loading = false) }
         } catch (e: Exception) {
             _state.update { it.copy(error = e.message ?: "error", loading = false) }

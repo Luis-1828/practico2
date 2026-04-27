@@ -16,22 +16,38 @@ class GeneroViewModel : ViewModel() {
     val state: StateFlow<GeneroState> = _state
 
     fun load() = viewModelScope.launch {
-        _state.update { it.copy(loading = true) }
+        _state.update { it.copy(loading = true, error = "") }
         try {
             val data = repo.getGeneros()
-            _state.update { it.copy(list = data, loading = false) }
+            _state.update { it.copy(list = data, loading = false, successMessage = "Lista de géneros actualizada") }
         } catch (e: Exception) {
-            _state.update { it.copy(error = e.message ?: "error", loading = false) }
+            _state.update { it.copy(error = e.message ?: "Error al cargar géneros", loading = false) }
         }
     }
 
     fun create(nombre: String) = viewModelScope.launch {
-        repo.createGenero(Genero(nombre = nombre))
-        load()
+        if (nombre.isBlank()) {
+            _state.update { it.copy(error = "El nombre del género es obligatorio") }
+            return@launch
+        }
+        _state.update { it.copy(saving = true, error = "", successMessage = "") }
+        try {
+            repo.createGenero(Genero(nombre = nombre.trim()))
+            _state.update { it.copy(saving = false, successMessage = "Género creado correctamente") }
+            load()
+        } catch (e: Exception) {
+            _state.update { it.copy(saving = false, error = e.message ?: "No se pudo crear el género") }
+        }
     }
 
     fun delete(id: Int) = viewModelScope.launch {
-        repo.deleteGenero(id)
-        load()
+        _state.update { it.copy(error = "", successMessage = "") }
+        try {
+            repo.deleteGenero(id)
+            _state.update { it.copy(successMessage = "Género eliminado correctamente") }
+            load()
+        } catch (e: Exception) {
+            _state.update { it.copy(error = e.message ?: "No se pudo eliminar el género") }
+        }
     }
 }

@@ -7,8 +7,9 @@ import retrofit2.http.*
 
 interface ApiService {
     @GET("libros") suspend fun getLibros(): List<Libro>
-    @POST("libros") suspend fun createLibro(@Body l: Libro): Libro
-    @PUT("libros/{id}") suspend fun updateLibro(@Path("id") id: Int, @Body l: Libro): Libro
+    @GET("libros/{id}") suspend fun getLibroById(@Path("id") id: Int): Libro
+    @POST("libros") suspend fun createLibro(@Body l: LibroRequest): Libro
+    @PUT("libros/{id}") suspend fun updateLibro(@Path("id") id: Int, @Body l: LibroRequest): Libro
     @DELETE("libros/{id}") suspend fun deleteLibro(@Path("id") id: Int)
 
     @GET("generos") suspend fun getGeneros(): List<Genero>
